@@ -1,0 +1,51 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>副业时薪计算器</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f6f7f9;color:#1a1a1a}
+.wrap{max-width:720px;margin:auto;padding:20px 16px 40px}h1{font-size:28px;margin:8px 0 4px}.sub{color:#666;margin-bottom:18px}
+.card{background:#fff;border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 2px 12px rgba(0,0,0,.06)}
+label{display:block;font-size:14px;color:#444;margin:12px 0 6px}input{width:100%;padding:12px;border:1px solid #ddd;border-radius:10px;font-size:17px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:560px){.grid{grid-template-columns:1fr}}
+.big{font-size:44px;font-weight:800;color:#0066ff}.unit{font-size:16px;color:#666}
+.bar{height:12px;background:#e8edf5;border-radius:99px;overflow:hidden;margin:8px 0}.fill{height:100%;background:#0066ff;border-radius:99px;transition:.3s}
+.row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed #eee;font-size:15px}.row b{text-align:right}
+.verdict{font-size:18px;font-weight:700;line-height:1.5}.warn{color:#d97706}.good{color:#059669}.bad{color:#dc2626}
+button{width:100%;padding:14px;border:0;border-radius:12px;background:#0066ff;color:#fff;font-size:17px;font-weight:700;cursor:pointer}
+.note{font-size:13px;color:#888;line-height:1.6}.presets{display:flex;gap:8px;flex-wrap:wrap}.presets button{width:auto;padding:8px 12px;font-size:14px;background:#eef4ff;color:#0066ff}
+</style></head><body><div class="wrap">
+<h1>副业时薪计算器</h1><div class="sub">把沟通、改稿时间也算进去——你的副业真实时薪是多少？</div>
+<div class="card"><div class="presets"><button onclick="preset(300,5,2,20)">接单试试</button><button onclick="preset(3000,40,15,300)">月入三千</button><button onclick="preset(10000,80,20,1000)">月入过万</button></div>
+<label>到手收入（元）</label><input id="income" type="number" value="3000" min="0">
+<div class="grid"><div><label>实际制作时间（小时）</label><input id="make" type="number" value="40" min="0" step="0.5"></div>
+<div><label>沟通+改稿时间（小时）⚠️最容易漏算</label><input id="chat" type="number" value="15" min="0" step="0.5"></div>
+<div><label>工具/投流等成本（元）</label><input id="cost" type="number" value="300" min="0"></div>
+<div><label>退款预留（%）</label><input id="refund" type="number" value="5" min="0" max="100"></div>
+<div><label>你的主业时薪（元/小时，可不填）</label><input id="main" type="number" value="50" min="0"></div>
+<div><label>单均收入（元/单，算保本单量）</label><input id="per" type="number" value="300" min="0"></div></div></div>
+<div class="card"><div class="sub">真实时薪</div><div><span class="big" id="hourly">-</span> <span class="unit">元/小时</span></div>
+<div class="bar"><div class="fill" id="fill" style="width:50%"></div></div>
+<div class="verdict" id="verdict"></div>
+<div class="row"><span>净收入（扣成本和退款预留）</span><b id="net"></b></div>
+<div class="row"><span>总投入时间</span><b id="hours"></b></div>
+<div class="row"><span>沟通改稿占时</span><b id="chatpct"></b></div>
+<div class="row"><span>如果不算沟通，时薪虚高到</span><b id="fake"></b></div>
+<div class="row"><span>达到主业时薪还差</span><b id="gap"></b></div>
+<div class="row"><span>保本（覆盖成本）还差几单</span><b id="orders"></b></div></div>
+<div class="card"><button onclick="copyResult()">复制结果，分享给朋友算算</button><p class="note" id="copied"></p>
+<p class="note">算法：净收入 = 到手收入 × (1-退款预留%) - 成本；真实时薪 = 净收入 ÷ (制作+沟通改稿时间)。本地最低工资时薪各地不同，请自行对比。本工具由 AI 辅助制作，数据只在你的浏览器里计算，不上传。</p></div>
+</div><script>
+const $=id=>document.getElementById(id), fmt=n=>isFinite(n)?n.toLocaleString('zh-CN',{maximumFractionDigits:1}):'-';
+function calc(){const inc=+$('income').value||0,make=+$('make').value||0,chat=+$('chat').value||0,cost=+$('cost').value||0,ref=(+$('refund').value||0)/100,main=+$('main').value||0,per=+$('per').value||0;
+const net=inc*(1-ref)-cost,hours=make+chat,hourly=hours>0?net/hours:0,fake=make>0?net/make:0;
+$('hourly').textContent=fmt(hourly);$('net').textContent=fmt(net)+' 元';$('hours').textContent=fmt(hours)+' 小时';
+$('chatpct').textContent=hours>0?fmt(chat/hours*100)+'%':'-';$('fake').textContent=fmt(fake)+' 元/小时';
+$('fill').style.width=Math.min(100,main>0?hourly/main*100:hourly)+'%';
+const need=main*hours-net;$('gap').textContent=main>0?(need>0?fmt(need)+' 元收入':'已超过主业时薪 🎉'):'未填主业时薪';
+$('orders').textContent=net>=0?'已保本 ✅':(per>0?Math.ceil(-net/(per*(1-ref)))+' 单':'填单均收入后计算');
+const v=$('verdict');if(hourly<=0){v.textContent='😬 还在倒贴，先保本再谈时薪。';v.className='verdict bad'}
+else if(main>0&&hourly>=main){v.textContent='🎉 真实时薪已超过主业，这副业值得加码。';v.className='verdict good'}
+else if(chat>make*0.5){v.textContent='⚠️ 沟通改稿吃掉了大量时间——先定改稿次数和沟通边界，时薪立刻涨。';v.className='verdict warn'}
+else{v.textContent='💡 时薪还有提升空间：涨价、提速、或砍掉低效沟通，三选一先试。';v.className='verdict warn'}}
+function preset(i,m,c,cost){$('income').value=i;$('make').value=m;$('chat').value=c;$('cost').value=cost;calc()}
+function copyResult(){const t=`我的副业真实时薪是 ${$('hourly').textContent} 元/小时（净收入 ${$('net').textContent}，总投入 ${$('hours').textContent}，沟通改稿占 ${$('chatpct').textContent}）。你也算算：副业时薪计算器`;
+navigator.clipboard&&navigator.clipboard.writeText(t);$('copied').textContent='已复制，去粘贴分享吧。'}
+document.querySelectorAll('input').forEach(e=>e.addEventListener('input',calc));calc();
+</script></body></html>
